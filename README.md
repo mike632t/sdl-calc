@@ -42,7 +42,7 @@ avoided in order to try to make the code as portable as possible.
 - [Submitting a problem report](#problems)
 <!--
 - [More screenshots](./img/#top)
--=>
+-->
 
 <a id="changes"></a>
 ### Changes <sup><sup>[Back to Top](#top)</sup></sup>
