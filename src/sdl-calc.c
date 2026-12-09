@@ -505,6 +505,7 @@
 #define  True           1
 
 #include <errno.h>
+
 #include <stdarg.h>
 #include <string.h>
 #include <stdio.h>
@@ -628,58 +629,35 @@ static void v_redraw_all(SDL_Renderer *h_renderer, struct odisplay *h_display,
       i_button_draw(h_renderer, h_button[i_count]);
 }
 
-
-static void v_set_window_icon(SDL_Window *h_window)
-/*
+/* 
  * set_window_icon()
- *
- * Decodes a 16-colour ICO image directly into an SDL surface, applying the
- * transparency  mask and converting the 4-bit indexed pixel colours into a
- * 32-bit bitmap and setting the window icon.
- *
+ * 
+ * Sets the window icon using a bitmap.
+ * 
  */
+ 
+static void v_set_window_icon(SDL_Window *h_window)
 {
-   SDL_Surface *h_icon;
-   const unsigned char *p_bmp = c_icon_data + 22;      /* Skip 6-byte ICONDIR + 16-byte ICONDIRENTRY */
-   const unsigned char *p_pal = p_bmp + 40;            /* 16 BGRA palette entries (64 bytes) */
-   const unsigned char *p_xor = p_pal + 64;            /* 32x32 4-bit pixels, bottom-up (512 bytes) */
-   const unsigned char *p_and = p_xor + 512;           /* 32x32 1-bit transparency mask (128 bytes) */
-   Uint32 *p_pixels;
-   int i_row, i_col;
-
-   if ((h_icon = SDL_CreateRGBSurfaceWithFormat(0, 32, 32, 32, SDL_PIXELFORMAT_ARGB8888)) != NULL)
+   SDL_RWops *h_rw = SDL_RWFromConstMem(c_icon_bitmap, sizeof(c_icon_bitmap));
+   if (h_rw != NULL)
    {
-      p_pixels = (Uint32 *)h_icon->pixels;
-
-      for (i_row = 0; i_row < 32; i_row++)
+      SDL_Surface *h_icon = SDL_LoadBMP_RW(h_rw, 1); /* '1' automatically closes h_rw */
+      if (h_icon != NULL)
       {
-         int i_src_row = 31 - i_row;  /* Rows in ICO files are stored bottom-to-top */
-         for (i_col = 0; i_col < 32; i_col++)
-         {
-            int i_mask = (p_and[i_src_row * 4 + (i_col >> 3)] >> (7 - (i_col & 7))) & 1;
-            unsigned char c_byte = p_xor[i_src_row * 16 + (i_col >> 1)];
-            int i_idx = (i_col & 1) ? (c_byte & 0x0F) : (c_byte >> 4);
-            Uint32 i_alpha = i_mask ? 0x00000000 : 0xFF000000;
-
-            p_pixels[i_row * 32 + i_col] = i_alpha
-               | ((Uint32)p_pal[i_idx * 4 + 2] << 16)
-               | ((Uint32)p_pal[i_idx * 4 + 1] << 8)
-               | ((Uint32)p_pal[i_idx * 4 + 0]);
-         }
+         SDL_SetWindowIcon(h_window, h_icon);
+         SDL_FreeSurface(h_icon);
       }
-      SDL_SetWindowIcon(h_window, h_icon);
-      SDL_FreeSurface(h_icon);
    }
 }
 
-
-static int i_parse_geometry(const char *s_geometry, int *p_left, int *p_top, unsigned int *p_width, unsigned int *p_height)  
 /* 
  * parse_geometry()
  * 
  * A replacement for XParseGeometry(). 
  * 
  */
+
+static int i_parse_geometry(const char *s_geometry, int *p_left, int *p_top, unsigned int *p_width, unsigned int *p_height)  
 
 #define  NO_VALUE       0x0000
 #define  WIDTH_VALUE    0x0004

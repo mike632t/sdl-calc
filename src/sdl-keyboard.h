@@ -1,5 +1,5 @@
 /*
- * sdl-keyboard.h - An X11 keyboard class.
+ * sdl-keyboard.h - An SDL keyboard class.
  *
  * Copyright(C) 2021   MT
  *

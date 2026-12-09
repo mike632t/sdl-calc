@@ -1,5 +1,5 @@
 /*
- * sdl-keyboard.c - An X11 keyboard class.
+ * sdl-keyboard.c - An SDL keyboard class.
  *
  * Copyright(C) 2021   MT
  *

@@ -67,6 +67,7 @@
  *                     or HP67 - MT
  * 15 Feb 26         - Use B/W on VAX only - MT
  * 07 Dec 26         - Removed support for VAX - MT
+ *                   - Modified to use SDL instead of X11 - MT
  *
  * TO DO :           -
  */
