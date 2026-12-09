@@ -224,8 +224,6 @@ emulators, then please create a new [issue](https://github.com/mike632t/x11-calc
 
 Your problem report should contain:
 
-- Whether you are using a pre-built binary (Alpine / Flatpak);
-
 - The output from `sh-get-environment.sh`;
 
 - The commit ID;
