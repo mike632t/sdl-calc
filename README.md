@@ -10,7 +10,8 @@
 A port of [x11-calc](https://github.com/mike632t/x11-calc).
 
 Uses [Simple DirectMedia Layer](https://libsdl.org) (SDL) instead of X11, which (in theory) should
-make it possible to produce binaries for Android, Windows and WebAssembly.
+make it possible to produce binaries for Android, Windows , MacOS and even
+a web page (using WebAssembly).
 
 Includes emulators for the HP35, HP80, HP45, HP70, HP55, HP21, HP22,  HP25,
 HP25C, HP27, HP29C, HP31E, HP32E, HP33E, HP33C, HP34C, HP37E, HP38C, HP38E,
