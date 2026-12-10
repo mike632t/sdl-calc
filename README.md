@@ -7,7 +7,7 @@
 -->
 ## sdl-calc - Yet another RPN calculator!
 
-A port of [x11-calc](https://github.com/mike632t/x11-calc).
+A 'fork' of [x11-calc](https://github.com/mike632t/x11-calc).
 
 Uses [Simple DirectMedia Layer](https://libsdl.org) (SDL) instead of X11, which (in theory) should
 make it possible to produce binaries for Android, Windows , MacOS and even
