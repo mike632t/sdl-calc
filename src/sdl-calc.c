@@ -481,9 +481,19 @@
  *                     separately allows two keys to be pressed at the same
  *                     time - MT
  * 07 Dec 26         - Modified to use SDL instead of X11 - MT
+ * 10 Dec 26         - Disabled vsync as this caused the display to flicker 
+ *                     badly on slower machines - MT
+ *                   - Enabled bi-linear filtering when resizing the window
+ *                     (seems to work even on slower machines) - MT
+ *                   - Updated window event handling to ensure the display
+ *                     buffer is redrawn on expose and focus events - MT
+ *                   - Using a separate display buffer helps to ensure that
+ *                     the display is redrawn cleanly - MT
+ * 
  *
- *
- * To Do             - Parse command line in a separate routine.
+ * To Do             - Make vsync and bi-linear filtering conditional (need
+ *                     to test on older Raspberry Pi models).
+ *                   - Parse command line in a separate routine.
  *                   - Must be a better way of handling an arbitrary number
  *                     of switches.
  *                   - Allow VMS users to set breakpoints?
@@ -581,52 +591,6 @@ static int b_search(int *a, int m, int n)
       if (a[i_count] == m)
          return True;
    return False;
-}
-
-static void v_redraw_all(SDL_Renderer *h_renderer, struct odisplay *h_display,
-   struct olabel *h_label[], struct oswitch *h_switch[], struct obutton *h_button[], oprocessor *h_processor)
-{
-   int i_count;
-   SDL_Rect o_body;
-
-   o_body.x = 0;
-   o_body.y = 0;
-   o_body.w = WIDTH;
-   o_body.h = HEIGHT;
-
-   SDL_SetRenderDrawColor(h_renderer, (WORKSPACE >> 16) & 0xff, (WORKSPACE >> 8) & 0xff, WORKSPACE & 0xff, 255);
-   SDL_RenderClear(h_renderer);
-
-   SDL_SetRenderDrawColor(h_renderer, (BACKGROUND >> 16) & 0xff, (BACKGROUND >> 8) & 0xff, BACKGROUND & 0xff, 255);
-   SDL_RenderFillRect(h_renderer, &o_body);
-
-   i_display_draw(h_renderer, h_display);
-#if defined(LABELS)
-   for (i_count = 0; i_count < LABELS; i_count++)
-      i_label_draw(h_renderer, h_label[i_count]);
-#endif
-#if defined(HP67)
-   if (h_processor->crc[FUNCTION])
-   {
-      h_processor->card->state = False;
-      for (i_count = 0; i_count < LABELS; i_count++)
-      {
-         h_label[i_count]->state = h_processor->crc[FUNCTION];
-         i_label_draw(h_renderer, h_label[i_count]);
-      }
-   }
-   else
-   {
-      h_processor->card->state = True;
-      i_card_draw(h_renderer, h_processor->card);
-   }
-#endif
-#if defined(SWITCHES)
-   for (i_count = 0; i_count < SWITCHES; i_count++)
-      i_switch_draw(h_renderer, h_switch[i_count]);
-#endif
-   for (i_count = 0; i_count < BUTTONS; i_count++)
-      i_button_draw(h_renderer, h_button[i_count]);
 }
 
 /* 
@@ -759,6 +723,7 @@ int main(int argc, char *argv[])
 {
    SDL_Window *h_window = NULL;        /* Application window */
    SDL_Renderer *h_renderer = NULL;
+   SDL_Texture *h_buffer = NULL;       /* Display buffer */
    SDL_Event x_event;
 
    struct obutton *h_button[BUTTONS];  /* Array of pointers to buttons */
@@ -803,15 +768,11 @@ int main(int argc, char *argv[])
 #endif
 
 #if defined(SWITCHES)
-   struct oswitch *h_switch[SWITCHES]; /* Array of pointers to switches */
-#else
-   struct oswitch **h_switch = NULL;   /* Dummy switch pointer */
+   struct oswitch *h_switch[SWITCHES];
 #endif
 
 #if defined(LABELS)
-   struct olabel *h_label[LABELS];     /* Array of pointers to labels */
-#else
-   struct olabel **h_label = NULL;     /* Dummy label pointer */
+   struct olabel *h_label[LABELS];
 #endif
 
    okeyboard *h_keyboard;              /* Pointer to keyboard structure */
@@ -1082,19 +1043,26 @@ int main(int argc, char *argv[])
    if (!(i_window_left || b_geometry)) i_window_left = SDL_WINDOWPOS_CENTERED;  /* Centre window on screen */
    if (!(i_window_top || b_geometry)) i_window_top = SDL_WINDOWPOS_CENTERED;    /* Centre window on screen */
 
-   SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "0");  /* Use nearest-neighbour scaling */
+   SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");  /* Use bilinear scaling */
    h_window = SDL_CreateWindow(s_title, i_window_left, i_window_top,
       WIDTH + (WIDTH * i_scale) / 8, HEIGHT + (HEIGHT * i_scale) / 8,
       SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);  /* Create application window */
    if (!h_window) v_error(errno, h_err_display, SDL_GetError());
    v_set_window_icon(h_window);  /* Set application window icon */
 
-   h_renderer = SDL_CreateRenderer(h_window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);  /* Create hardware renderer */
+   h_renderer = SDL_CreateRenderer(h_window, -1, SDL_RENDERER_ACCELERATED);  /* Create hardware renderer (disable vsync) */
    if (!h_renderer) h_renderer = SDL_CreateRenderer(h_window, -1, SDL_RENDERER_SOFTWARE);  /* Fall back to software renderer */
    if (!h_renderer) v_error(errno, h_err_display, SDL_GetError());
 
    SDL_RenderSetLogicalSize(h_renderer, WIDTH, HEIGHT);  /* Scale logical coordinates to window size */
    SDL_ShowCursor(b_cursor ? SDL_ENABLE : SDL_DISABLE);  /* Show or hide mouse cursor */
+
+   h_buffer = SDL_CreateTexture(h_renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, WIDTH, HEIGHT);
+   if (!h_buffer) v_error(errno, h_err_display, SDL_GetError());
+
+   SDL_SetRenderTarget(h_renderer, h_buffer);
+   SDL_SetRenderDrawColor(h_renderer, (BACKGROUND >> 16) & 0xff, (BACKGROUND >> 8) & 0xff, BACKGROUND & 0xff, 255);
+   SDL_RenderClear(h_renderer);  /* Fill buffer with background colour (matches XFillRectangle on x_buffer) */
 
    h_display = h_display_create(0, BEZEL_LEFT, BEZEL_TOP, BEZEL_WIDTH, BEZEL_HEIGHT,
       DISPLAY_LEFT, DISPLAY_TOP, DISPLAY_WIDTH, DISPLAY_HEIGHT, DIGIT_COLOUR, DIGIT_BACKGROUND,
@@ -1159,6 +1127,7 @@ int main(int argc, char *argv[])
       i_ticks--;
       if (i_ticks < 0)
       {
+         SDL_SetRenderTarget(h_renderer, h_buffer);
          i_display_update(h_display, h_processor);  /* Update display */
 #if defined(HP67)
          if (h_processor->crc[FUNCTION])
@@ -1177,6 +1146,8 @@ int main(int argc, char *argv[])
          }
 #endif
          i_display_draw(h_renderer, h_display);  /* Redraw display */
+         SDL_SetRenderTarget(h_renderer, NULL);
+         SDL_RenderCopy(h_renderer, h_buffer, NULL, NULL);
          SDL_RenderPresent(h_renderer);
 
          l_elapsed = (l_now() - l_start + 1);
@@ -1200,28 +1171,53 @@ int main(int argc, char *argv[])
          switch (x_event.type)
          {
          case SDL_WINDOWEVENT:
-            if (x_event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+            switch (x_event.window.event)
             {
-               if (h_mouse_pressed != NULL)  /* Release any active mouse button on focus loss */
-               {
-                  h_mouse_pressed->state = False;
-                  i_button_draw(h_renderer, h_mouse_pressed);
-                  h_mouse_pressed = NULL;
-               }
-               if (h_key_pressed != NULL)  /* Release any active keyboard key on focus loss */
-               {
-                  h_key_pressed->state = False;
-                  i_button_draw(h_renderer, h_key_pressed);
-                  h_key_pressed = NULL;
-               }
-               SDL_RenderPresent(h_renderer);
-               h_processor->keypressed = False;  /* Don't clear the status bit here!! */
-            }
-            else if (x_event.window.event == SDL_WINDOWEVENT_EXPOSED ||
-                     x_event.window.event == SDL_WINDOWEVENT_RESIZED)  /* Draw or redraw the window */
-            {
-               v_redraw_all(h_renderer, h_display, h_label, h_switch, h_button, h_processor);
-               SDL_RenderPresent(h_renderer);
+               case SDL_WINDOWEVENT_FOCUS_LOST:
+                  {
+                     SDL_SetRenderTarget(h_renderer, h_buffer);
+                     if (h_mouse_pressed != NULL)  /* Release any active mouse button on focus loss */
+                     {
+                        h_mouse_pressed->state = False;
+                        i_button_draw(h_renderer, h_mouse_pressed);
+                        h_mouse_pressed = NULL;
+                     }
+                     if (h_key_pressed != NULL)  /* Release any active keyboard key on focus loss */
+                     {
+                        h_key_pressed->state = False;
+                        i_button_draw(h_renderer, h_key_pressed);
+                        h_key_pressed = NULL;
+                     }
+                     h_processor->keypressed = False;  /* Don't clear the status bit here!! */
+                  }
+                  break;
+
+               case SDL_WINDOWEVENT_LEAVE:  /* Mouse moved off window */
+               case SDL_WINDOWEVENT_EXPOSED:  /* Window exposed and needs redrawing */
+               case SDL_WINDOWEVENT_RESTORED:  /* Window restored from minimized/maximized state */
+               case SDL_WINDOWEVENT_FOCUS_GAINED:  /* Window gained keyboard focus */
+               case SDL_WINDOWEVENT_RESIZED:  /* Window resized by user or window manager */
+               case SDL_WINDOWEVENT_SIZE_CHANGED:  /* Window size changed programmatically */
+                  {
+                     int i_count;
+
+                     SDL_SetRenderTarget(h_renderer, h_buffer);
+                     SDL_SetRenderDrawColor(h_renderer, (BACKGROUND >> 16) & 0xff, (BACKGROUND >> 8) & 0xff, BACKGROUND & 0xff, 255);
+                     SDL_RenderClear(h_renderer);  /* Fill buffer with background colour */
+
+                     i_display_draw(h_renderer, h_display);  /* Draw display */
+#if defined(LABELS)
+                     for (i_count = 0; i_count < LABELS; i_count++)  /* Draw labels */
+                        i_label_draw(h_renderer, h_label[i_count]);
+#endif
+#if defined(SWITCHES)
+                     for (i_count = 0; i_count < SWITCHES; i_count++)  /* Draw switches */
+                        i_switch_draw(h_renderer, h_switch[i_count]);
+#endif
+                     for (i_count = 0; i_count < BUTTONS; i_count++)  /* Draw buttons */
+                        i_button_draw(h_renderer, h_button[i_count]);
+                  }
+                  break;
             }
             break;
 
@@ -1279,8 +1275,8 @@ int main(int argc, char *argv[])
                      if (h_key_pressed != NULL)
                      {
                         h_key_pressed->state = True;
+                        SDL_SetRenderTarget(h_renderer, h_buffer);
                         i_button_draw(h_renderer, h_key_pressed);
-                        SDL_RenderPresent(h_renderer);
                         h_processor->code = h_key_pressed->index;
                         h_processor->keypressed = True;
 #if !defined(SWITCHES)
@@ -1303,8 +1299,8 @@ int main(int argc, char *argv[])
                if (h_key_pressed != NULL && h_keyboard->key == h_key_pressed->key)
                {
                   h_key_pressed->state = False;
+                  SDL_SetRenderTarget(h_renderer, h_buffer);
                   i_button_draw(h_renderer, h_key_pressed);
-                  SDL_RenderPresent(h_renderer);
                   h_key_pressed = NULL;
                   if (h_mouse_pressed == NULL)  /* Keep key pressed asserted if mouse still pressed */
                      h_processor->keypressed = False;  /* Don't clear the status bit here!! */
@@ -1320,8 +1316,8 @@ int main(int argc, char *argv[])
                   if (h_mouse_pressed != NULL)
                   {
                      h_mouse_pressed->state = True;
+                     SDL_SetRenderTarget(h_renderer, h_buffer);
                      i_button_draw(h_renderer, h_mouse_pressed);
-                     SDL_RenderPresent(h_renderer);  /* Redraw window */
                      if (h_processor->enabled || h_key_pressed == NULL)
                         h_processor->code = h_mouse_pressed->index;
 #if defined(HP45)
@@ -1344,8 +1340,8 @@ int main(int argc, char *argv[])
                   if (h_switch_pressed(h_switch[0], x_event.button.x, x_event.button.y) != NULL)
                   {
                      h_switch[0]->state = !(h_switch[0]->state);  /* Toggle switch */
+                     SDL_SetRenderTarget(h_renderer, h_buffer);
                      i_switch_draw(h_renderer, h_switch[0]);
-                     SDL_RenderPresent(h_renderer);
                      if (h_switch[0]->state)
                      {
                         v_processor_reset(h_processor);  /* Reset the processor */
@@ -1381,8 +1377,8 @@ int main(int argc, char *argv[])
 #else
                      h_processor->mode = i_switch_click(h_switch[1]);  /* Update prgm/run switch */
 #endif
+                     SDL_SetRenderTarget(h_renderer, h_buffer);
                      i_switch_draw(h_renderer, h_switch[1]);
-                     SDL_RenderPresent(h_renderer);
                   }
                }
 #endif
@@ -1395,8 +1391,8 @@ int main(int argc, char *argv[])
                if (h_mouse_pressed != NULL)
                {
                   h_mouse_pressed->state = False;
+                  SDL_SetRenderTarget(h_renderer, h_buffer);
                   i_button_draw(h_renderer, h_mouse_pressed);
-                  SDL_RenderPresent(h_renderer);
                   if (h_key_pressed == NULL)  /* Keep keypressed asserted if key still held */
                      h_processor->keypressed = False;  /* Don't clear the status bit here!! */
                   h_mouse_pressed = NULL;
@@ -1421,8 +1417,6 @@ int main(int argc, char *argv[])
                   v_save_state(h_processor);  /* Save current state */
                b_run = True;
                while (SDL_PollEvent(&x_event)) {}  /* Clear the event queue */
-               v_redraw_all(h_renderer, h_display, h_label, h_switch, h_button, h_processor);
-               SDL_RenderPresent(h_renderer);
 #endif
             }
 #endif
@@ -1453,6 +1447,7 @@ int main(int argc, char *argv[])
    TTF_CloseFont(h_alternate_font);
    TTF_CloseFont(h_large_font);
    TTF_Quit();
+   SDL_DestroyTexture(h_buffer);     /* Destroy display buffer */
    SDL_DestroyRenderer(h_renderer);  /* Destroy renderer and window */
    SDL_DestroyWindow(h_window);
    SDL_Quit();
