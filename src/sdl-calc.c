@@ -489,6 +489,7 @@
  *                     buffer is redrawn on expose and focus events - MT
  *                   - Using a separate display buffer helps to ensure that
  *                     the display is redrawn cleanly - MT
+ * 11 Dec 26         - Clear window background - MT
  * 
  *
  * To Do             - Make vsync and bi-linear filtering conditional (need
@@ -504,8 +505,8 @@
 
 #define  NAME           "sdl-calc"
 #define  VERSION        "0.27"
-#define  BUILD          "0253"
-#define  DATE           "06 Dec 26"
+#define  BUILD          "0259"
+#define  DATE           "11 Dec 26"
 #define  AUTHOR         "MT"
 
 #define  TICKS          48
@@ -1145,10 +1146,12 @@ int main(int argc, char *argv[])
             i_card_draw(h_renderer, h_processor->card);  /* Update display */
          }
 #endif
-         i_display_draw(h_renderer, h_display);  /* Redraw display */
-         SDL_SetRenderTarget(h_renderer, NULL);
-         SDL_RenderCopy(h_renderer, h_buffer, NULL, NULL);
-         SDL_RenderPresent(h_renderer);
+         i_display_draw(h_renderer, h_display);  /* Redraw display onto the off-screen buffer */
+         SDL_SetRenderTarget(h_renderer, NULL);  /* Switch render target from h_buffer back to the physical window */
+         SDL_SetRenderDrawColor(h_renderer, (WORKSPACE >> 16) & 0xff, (WORKSPACE >> 8) & 0xff, WORKSPACE & 0xff, 255);   /* Set colour  */
+         SDL_RenderClear(h_renderer);  /* Clear the entire physical window  */
+         SDL_RenderCopy(h_renderer, h_buffer, NULL, NULL);  /* Copy entire buffer */
+         SDL_RenderPresent(h_renderer);  /* Update display */
 
          l_elapsed = (l_now() - l_start + 1);
          i_wait(INTERVAL - l_elapsed);  /* Sleep */
