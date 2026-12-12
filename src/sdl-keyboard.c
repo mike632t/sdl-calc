@@ -44,6 +44,7 @@
  * 23 Mar 26         - Extended modifier mask detection to handle any named
  *                     modifier key - MT
  * 07 Dec 26         - Modified to use SDL instead of X11 - MT
+ * 11 Dec 26         - Added support for upper and lowercase letters - MT
  *
  */
 
@@ -83,6 +84,17 @@ static void v_key_decode(okeyboard *h_keyboard, SDL_KeyboardEvent *x_event, int 
    h_keyboard->key = '\0';
    h_keyboard->name = SDL_GetKeyName(x_keysym);
 
+   /* Alphabetic keys ('a'-'z' and 'A'-'Z') */
+   if (x_keysym >= SDLK_a && x_keysym <= SDLK_z)
+   {
+      int b_shift = (x_event->keysym.mod & KMOD_SHIFT) != 0;
+      int b_caps  = (x_event->keysym.mod & KMOD_CAPS) != 0;
+      if (b_shift ^ b_caps)
+         h_keyboard->key = toupper((unsigned char)x_keysym);
+      else
+         h_keyboard->key = (int)x_keysym;
+   }
+
    /* Primary keyboard digits: ignore shifted digits */
    if (x_keysym >= SDLK_0 && x_keysym <= SDLK_9)
    {
@@ -103,6 +115,9 @@ static void v_key_decode(okeyboard *h_keyboard, SDL_KeyboardEvent *x_event, int 
 
    switch (x_keysym)
    {
+      case SDLK_SPACE:
+         h_keyboard->key = ' ';
+         break;
       case SDLK_PERIOD:
          h_keyboard->key = '.';
          break;
@@ -120,7 +135,7 @@ static void v_key_decode(okeyboard *h_keyboard, SDL_KeyboardEvent *x_event, int 
          break;
       case SDLK_BACKSPACE:
       case SDLK_ESCAPE:
-         h_keyboard->key = SDLK_ESCAPE & 0x1f;
+         h_keyboard->key = '\033';
          break;
       case SDLK_RETURN:
       case SDLK_KP_ENTER:
