@@ -196,16 +196,16 @@ make DESTDIR=/tmp/staging install
 <a id="tested"></a>
 ### Tested Systems<sup><sup>[Back to Top](#top)</sup></sup>
 
-Where it has not been possible to test the latest version the last working
-release is shown (if known).  
+The application has been tested successfully on the following systems (with
+the version that was tested shown in brackets).
 
-   - Debian 12 (Bookworm), gcc 12.2.0, i686 + x86_64 + arm64  (0.27.0253)
+   - Debian 12 (Bookworm), gcc 12.2.0, i686 + x86_64 + arm64  (0.27.0259)
 
    - Debian 10 (Buster), gcc 8.3.0, x86_64  (0.27.0253)
    
-   - RaspiOS 13 (Trixie), gcc 14.2.0, arm64  (0.27.0253)
-
-Only the last tested version is shown for each system.
+   - MacOS 26.6.2 (Tahoe), clang 17.0.0  (0.27.0259)
+   
+   - RaspiOS 13 (Trixie), gcc 14.2.0, arm64  (0.27.0259)
 
 <a id="acknowledgements"></a>
 ### Acknowledgements <sup><sup>[Back to Top](#top)</sup></sup>
@@ -254,8 +254,16 @@ managed to get as far as I have.
 - The timer on the HP55 isn't very accurate (no crystal oscillator!)
 - HP67 has continuous memory by default.  
 - The HP 15C keyboard test is successful but it does not pass self-test.
-- The emulator will run on a Raspberry Pi 3 if you don't zoom in too much.
-- If  the shift key is released before the letter it will cause a button to
+- When  using a keyboard shortcut that uses the shift key if the shift  key 
+  is released first it will cause the associated button to stick down.
+- The  emulator will run on a Raspberry Pi 3 but only if you don't zoom  in 
+  too much!
+
+### Help Wanted<sup><sup>[Back to Top](#top)</sup></sup>
+
+- The HP15C fails the self test, but I cant quite work out why. 
+
+- The details of the display mapping for the HP41C. 
 
 <a id="problems"></a>
 ### Problem Reports <sup><sup>[Back to Top](#top)</sup></sup>
