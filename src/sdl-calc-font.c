@@ -33,6 +33,7 @@
  * 03 Mar 24         - Updated default font names - MT
  * 07 Dec 26         - Modified to use SDL instead of X11 - MT
  *                   - Removed fallback fonts - MT
+ * 11 Dec            - Define fonts for MacOS - MT
  *
  */
 
@@ -57,9 +58,14 @@ TTF_Font *h_large_font = NULL;         /* Font for numeric keys. */
 
 const char *s_sans_fonts[] =
 {
-   "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",  /* Default */
-   NULL
-};
+#if defined(__APPLE__)
+   "/Library/Fonts/DejaVuSans-Bold.ttf",                    /* MacOS */
+   "/System/Library/Fonts/Supplemental/Arial Bold.ttf",     /* MacOS built-in fallback */
+#else
+   "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",  /* Linux */
+#endif
+    NULL
+ };
 
 /*
  * v_latin1_to_utf8()
