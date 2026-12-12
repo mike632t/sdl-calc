@@ -69,7 +69,7 @@ following packages must be installed.
 
    - Gentoo   : gcc make sys-libs/glibc media-libs/libsdl2 media-libs/sdl2-ttf [x11-libs/gtk+]
 
-   - MacOS    : [Xcode](https://developer.apple.com/xcode/) sdl2 sdl2_ttf [gtk+3]
+   - MacOS    : clang sdl2 sdl2_ttf sdl2_image pkg-config font-dejavu[gtk+3]
 
    - Mint     : gcc | clang | tcc make libc6-dev libsdl2-dev libsdl2-ttf-dev [libgtk-3-dev | libgtk2.0-dev]
 
@@ -89,7 +89,7 @@ load or save programs.  The emulator will still compile but without the GTK
 libraries  the ability to right click on the application window and load or
 save  programs won't be available.
 
-#### Compiling
+#### Compiling (Linux)
 
 To  build the emulators check that you have all the [prerequisites](#Prerequisites) installed
 then download the source code from github and unzip it (this will create  a
@@ -136,6 +136,43 @@ $ make CC=clang hp11c
 $ make CC=tcc
 ```
 
+#### Compiling (MacOS)
+
+Clone the repository if using `git` or download using `wget` and extract using
+`unzip`.
+```
+git clone git@github.com:mike632t/sdl-calc.git
+```
+```
+$ wget https://github.com/mike632t/x11-calc/archive/refs/heads/stable.zip
+$ unzip stable.zip
+```
+Then change directory to the new folder.
+```
+$ cd x11-calc-stable
+```
+Install missing dependencies.
+```
+$ brew install SDL2
+$ brew install SDL2_image
+$ brew install SDL2_ttf
+$ brew install gtk+3
+$ brew install pkg-config
+$ brew install --cask font-dejavu
+```
+Copy font
+```
+$ sudo cp /Users/<username>/Library/Fonts/DejaVuSans-Bold.ttf /Library/Fonts
+```
+To compile all the emulators use make.
+```
+$ CPATH="$(brew --prefix)/include" make all
+```
+The executable files will be in the `bin` folder.
+```
+$ bin/sdl-calc-15c
+```
+
 #### Installing
 
 After  the compilation is complete you can use the makefile to install  the
@@ -162,9 +199,11 @@ make DESTDIR=/tmp/staging install
 Where it has not been possible to test the latest version the last working
 release is shown (if known).  
 
-   - Debian 12 (Bookworm), gcc 12.2.0, x86_64 + arm64  (0.27.0253)
+   - Debian 12 (Bookworm), gcc 12.2.0, i686 + x86_64 + arm64  (0.27.0253)
 
    - Debian 10 (Buster), gcc 8.3.0, x86_64  (0.27.0253)
+   
+   - RaspiOS 13 (Trixie), gcc 14.2.0, arm64  (0.27.0253)
 
 Only the last tested version is shown for each system.
 
@@ -215,6 +254,8 @@ managed to get as far as I have.
 - The timer on the HP55 isn't very accurate (no crystal oscillator!)
 - HP67 has continuous memory by default.  
 - The HP 15C keyboard test is successful but it does not pass self-test.
+- The emulator will run on a Raspberry Pi 3 if you don't zoom in too much.
+- If  the shift key is released before the letter it will cause a button to
 
 <a id="problems"></a>
 ### Problem Reports <sup><sup>[Back to Top](#top)</sup></sup>
